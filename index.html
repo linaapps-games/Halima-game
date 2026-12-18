@@ -1,0 +1,2683 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تحدي السيارات السريعة</title>
+  <meta name="description" content="لعبة سباق سيارات ثنائية الأبعاد بثلاث مراحل متدرجة الصعوبة مع إمكانية التصدير إلى سكراتش (.sb3)." />
+  <style>
+    /* =====================================================================
+       التنسيقات العامة للواجهة العربية (RTL)
+       ===================================================================== */
+    :root {
+      --bg-page: #0b1120;
+      --surface-hud: #162032;
+      --surface-card: #ffffff;
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --text-light: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dark: #0f172a;
+      --accent-red: #ef4444;
+      --accent-red-hover: #dc2626;
+      --accent-amber: #f59e0b;
+      --font-arabic: "Geeza Pro", "Dubai", "Segoe UI", "Tahoma", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-page);
+      color: var(--text-light);
+      font-family: var(--font-arabic);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      gap: 10px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 1080px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =====================================================================
+       شريط المعلومات العلوي (HUD)
+       ===================================================================== */
+    .hud-bar {
+      background-color: var(--surface-hud);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .stage-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-light);
+      white-space: nowrap;
+    }
+
+    .stage-sub {
+      color: var(--text-muted);
+      font-weight: 500;
+      font-size: 0.85rem;
+    }
+
+    .hearts-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .heart-icon {
+      width: 24px;
+      height: 24px;
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+    }
+
+    .heart-icon.lost {
+      opacity: 0.22;
+      transform: scale(0.86);
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 150px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-header strong {
+      color: var(--text-light);
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(15, 23, 42, 0.7);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #fbbf24);
+      transition: width 160ms ease-out;
+    }
+
+    .score-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .stat-value.best {
+      color: #38bdf8;
+    }
+
+    .sound-btn,
+    .export-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, transform 120ms ease;
+    }
+
+    .sound-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.55);
+      color: var(--text-light);
+    }
+
+    .sound-btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+    }
+
+    .export-btn {
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+    }
+
+    .export-btn:hover {
+      background: rgba(245, 158, 11, 0.3);
+    }
+
+    .sound-btn:active,
+    .export-btn:active,
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .sound-btn:focus-visible,
+    .export-btn:focus-visible,
+    .btn:focus-visible {
+      outline: 3px solid #fbbf24;
+      outline-offset: 2px;
+    }
+
+    /* =====================================================================
+       منطقة اللعب والكانفاس
+       ===================================================================== */
+    .stage-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100dvh - 130px);
+      background: #020617;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48);
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    /* أزرار توجيه لمسية شفافة للهواتف والأجهزة اللوحية */
+    .touch-controls {
+      position: absolute;
+      inset-inline: 16px;
+      bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .touch-controls.hidden {
+      display: none;
+    }
+
+    .steer-pad {
+      pointer-events: auto;
+      width: 64px;
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.5);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      touch-action: none;
+    }
+
+    .steer-pad:active,
+    .steer-pad.pressed {
+      background: rgba(239, 68, 68, 0.72);
+      transform: scale(0.95);
+    }
+
+    /* طبقة النوافذ المنبثقة */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.66);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      opacity: 1;
+      transition: opacity 200ms ease;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--surface-card);
+      color: var(--text-dark);
+      border-radius: 20px;
+      padding: 24px 26px;
+      text-align: center;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.4);
+    }
+
+    .modal-kicker {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #dc2626;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: clamp(1.45rem, 2.7vw, 1.95rem);
+      font-weight: 800;
+      line-height: 1.3;
+      color: #0f172a;
+      margin-bottom: 10px;
+      text-wrap: balance;
+    }
+
+    .modal-desc {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: #475569;
+      margin-bottom: 16px;
+    }
+
+    .controls-list {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: right;
+      font-size: 0.88rem;
+      color: #334155;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kbd-hint {
+      font-weight: 700;
+      color: #0f172a;
+      background: #e2e8f0;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .summary-label {
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .summary-num {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      padding: 10px 24px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 150ms ease, transform 120ms ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-red);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-red-hover);
+    }
+
+    .btn-scratch {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+
+    .btn-scratch:hover {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .shortcut-note {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    .footer-hint {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 2px 8px;
+    }
+
+    @media (max-width: 780px) {
+      body {
+        padding: 8px;
+        gap: 8px;
+      }
+
+      .hud-bar {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+        padding: 8px 12px;
+        gap: 8px 12px;
+      }
+
+      .progress-wrap {
+        grid-column: 1 / -1;
+        order: 3;
+      }
+
+      .stage-label {
+        font-size: 0.85rem;
+      }
+
+      .stage-sub,
+      .sound-btn-text,
+      .export-btn-text {
+        display: none;
+      }
+
+      .heart-icon {
+        width: 20px;
+        height: 20px;
+      }
+
+      .score-stats {
+        gap: 10px;
+      }
+
+      .stat-item {
+        font-size: 0.8rem;
+      }
+
+      .stat-value {
+        font-size: 0.95rem;
+      }
+
+      .modal-card {
+        padding: 18px 16px;
+        max-width: 94%;
+      }
+
+      .btn {
+        min-height: 44px;
+        padding: 8px 18px;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <!-- شريط المعلومات العلوي -->
+    <header class="hud-bar" aria-label="معلومات السباق">
+      <div class="hud-group">
+        <div class="hearts-row" id="heartsContainer" aria-label="الأرواح المتبقية"></div>
+        <div class="stage-label" id="hudStageLabel">
+          المرحلة ١ <span class="stage-sub">· الطريق السريع</span>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-header">
+          <span>تقدم المرحلة</span>
+          <span><strong id="hudProgressText">0 / 150</strong> نقطة</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hudProgressBar">
+          <div class="progress-fill" id="hudProgressFill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="score-stats">
+          <div class="stat-item">
+            <span>النقاط</span>
+            <span class="stat-value" id="hudScore">0</span>
+          </div>
+          <div class="stat-item">
+            <span>الأعلى</span>
+            <span class="stat-value best" id="hudHighScore">0</span>
+          </div>
+        </div>
+        <button type="button" class="export-btn" id="exportScratchBtn" aria-label="تحميل مشروع سكراتش بصيغة sb3" title="تحميل لعبة السيارات لسكراتش (.sb3)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span class="export-btn-text">تصدير لسكراتش (.sb3)</span>
+        </button>
+        <button type="button" class="sound-btn" id="soundToggleBtn" aria-label="كتم أو تشغيل الصوت">
+          <svg id="soundIconOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundIconOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span class="sound-btn-text" id="soundBtnText">الصوت</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ساحة السباق -->
+    <section class="stage-container" id="stageContainer" aria-label="مضمار السباق">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <!-- أزرار توجيه لمسية واضحة للتابلت والهواتف -->
+      <div class="touch-controls hidden" id="touchControls">
+        <button type="button" class="steer-pad" id="btnSteerRight" aria-label="اتجه يميناً">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="steer-pad" id="btnSteerLeft" aria-label="اتجه يساراً">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- شاشات البداية والانتقال والخسارة والفوز -->
+      <div class="overlay" id="overlayBackdrop">
+        <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+          <div class="modal-kicker" id="modalKicker">سباق متدرج الصعوبة</div>
+          <h1 class="modal-title" id="modalTitle">تحدي السيارات السريعة</h1>
+          <p class="modal-desc" id="modalDesc">
+            قُد سيارتك الرياضية ببراعة، تفادَ السيارات والشاحنات المتسارعة، واجمع العملات الذهبية عبر ثلاث مراحل متزايدة الصعوبة!
+          </p>
+
+          <div class="controls-list" id="controlsList">
+            <div class="control-row">
+              <span>التوجيه يميناً ويساراً</span>
+              <span class="kbd-hint">الأسهم أو A / D</span>
+            </div>
+            <div class="control-row">
+              <span>التحكم باللمس أو التابلت</span>
+              <span class="kbd-hint">أزرار الأسهم أو لمس الطريق</span>
+            </div>
+            <div class="control-row">
+              <span>تجاوز سيارة (+١٠) · عملة ذهبية (+٢٥)</span>
+              <span class="kbd-hint">٣ قلوب لكل مرحلة</span>
+            </div>
+          </div>
+
+          <div class="summary-row" id="summaryRow" style="display:none;">
+            <div class="summary-cell">
+              <span class="summary-label">نقاطك الحالية</span>
+              <span class="summary-num" id="summaryScore">0</span>
+            </div>
+            <div class="summary-cell">
+              <span class="summary-label">أعلى مجموع نقاط</span>
+              <span class="summary-num" id="summaryHighScore">0</span>
+            </div>
+          </div>
+
+          <div class="modal-actions" id="modalActions">
+            <button type="button" class="btn btn-primary" id="primaryActionBtn">ابدأ السباق</button>
+            <button type="button" class="btn btn-scratch" id="modalExportBtn">تحميل لسكراتش (.sb3)</button>
+            <button type="button" class="btn btn-secondary" id="secondaryActionBtn" style="display:none;">البدء من المرحلة ١</button>
+          </div>
+          <div class="shortcut-note" id="shortcutNote" style="display:none;">اضغط على زر المسافة للمتابعة · ملف .sb3 جاهز للاستيراد في Scratch</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-hint">
+      استخدم الأسهم يمين/يسار أو المس الشاشة للتوجيه · يمكنك تصدير اللعبة وتشغيلها مباشرة داخل تطبيق سكراتش عبر زر التصدير (.sb3)
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ===================================================================
+         1. إعدادات المضمار والمراحل الثلاث المتزايدة الصعوبة
+         =================================================================== */
+      const LOGICAL_WIDTH = 960;
+      const LOGICAL_HEIGHT = 540;
+      const ROAD_LEFT = 240;
+      const ROAD_RIGHT = 720;
+      const ROAD_WIDTH = ROAD_RIGHT - ROAD_LEFT; // 480px (3 مسارات × 160px)
+      const LANE_CENTERS = [320, 480, 640];
+      const STORAGE_KEY_HIGH = "speed_cars_high_score_v1";
+      const STORAGE_KEY_MUTE = "speed_cars_muted_v1";
+
+      const STAGES = [
+        {
+          id: 1,
+          shortName: "المرحلة ١",
+          title: "الطريق السريع",
+          difficultyLabel: "سهلة",
+          startScore: 0,
+          targetScore: 150,
+          shoulderColor: "#16a34a",
+          shoulderStripe: "#15803d",
+          roadColor: "#334155",
+          curbA: "#ef4444",
+          curbB: "#f8fafc",
+          laneColor: "#e2e8f0",
+          trafficSpeedMin: 265,
+          trafficSpeedMax: 330,
+          spawnMin: 1.05,
+          spawnMax: 1.55,
+          allowTrucks: false,
+          allowDoubleWave: false,
+          allowWeaving: false,
+          theme: "day"
+        },
+        {
+          id: 2,
+          shortName: "المرحلة ٢",
+          title: "طريق الغروب الصحراوي",
+          difficultyLabel: "متوسطة",
+          startScore: 150,
+          targetScore: 350,
+          shoulderColor: "#d97706",
+          shoulderStripe: "#b45309",
+          roadColor: "#292524",
+          curbA: "#f59e0b",
+          curbB: "#fef3c7",
+          laneColor: "#fde68a",
+          trafficSpeedMin: 350,
+          trafficSpeedMax: 445,
+          spawnMin: 0.78,
+          spawnMax: 1.22,
+          allowTrucks: true,
+          allowDoubleWave: true,
+          allowWeaving: false,
+          theme: "sunset"
+        },
+        {
+          id: 3,
+          shortName: "المرحلة ٣",
+          title: "سباق الليل السريع",
+          difficultyLabel: "صعبة ومشوقة",
+          startScore: 350,
+          targetScore: 600,
+          shoulderColor: "#0f172a",
+          shoulderStripe: "#1e293b",
+          roadColor: "#111827",
+          curbA: "#06b6d4",
+          curbB: "#f43f5e",
+          laneColor: "#38bdf8",
+          trafficSpeedMin: 430,
+          trafficSpeedMax: 540,
+          spawnMin: 0.62,
+          spawnMax: 1.02,
+          allowTrucks: true,
+          allowDoubleWave: true,
+          allowWeaving: true,
+          theme: "night"
+        }
+      ];
+
+      /* ===================================================================
+         2. محرك الصوت المدمج (Web Audio API)
+         =================================================================== */
+      class SoundManager {
+        constructor() {
+          this.ctx = null;
+          this.muted = this.loadMuteState();
+        }
+
+        loadMuteState() {
+          try {
+            return localStorage.getItem(STORAGE_KEY_MUTE) === "true";
+          } catch {
+            return false;
+          }
+        }
+
+        saveMuteState() {
+          try {
+            localStorage.setItem(STORAGE_KEY_MUTE, String(this.muted));
+          } catch {
+            // تجاهل
+          }
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          this.saveMuteState();
+          if (!this.muted) {
+            this.ensureContext();
+            this.playClick();
+          }
+          return this.muted;
+        }
+
+        playTone(freqStart, freqEnd, duration, type = "sine", gainPeak = 0.13, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playEngineStart() {
+          this.playTone(130, 260, 0.22, "sawtooth", 0.09);
+          this.playTone(220, 380, 0.18, "triangle", 0.08, 0.12);
+        }
+
+        playCoin() {
+          this.playTone(720, 980, 0.08, "sine", 0.13, 0);
+          this.playTone(980, 1320, 0.12, "triangle", 0.12, 0.06);
+        }
+
+        playPass() {
+          this.playTone(460, 560, 0.06, "sine", 0.045);
+        }
+
+        playCrash() {
+          this.playTone(180, 55, 0.26, "sawtooth", 0.15);
+          this.playTone(120, 48, 0.28, "triangle", 0.15, 0.02);
+        }
+
+        playStageWin() {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, idx) => {
+            this.playTone(n, n * 1.02, 0.16, "triangle", 0.13, idx * 0.09);
+          });
+        }
+
+        playVictory() {
+          [523.25, 659.25, 783.99, 1046.5, 987.77, 1318.5].forEach((n, idx) => {
+            this.playTone(n, n, 0.18, "triangle", 0.14, idx * 0.09);
+          });
+        }
+
+        playGameOver() {
+          [370, 330, 277, 220].forEach((n, idx) => {
+            this.playTone(n, n * 0.95, 0.2, "triangle", 0.12, idx * 0.11);
+          });
+        }
+
+        playClick() {
+          this.playTone(540, 620, 0.05, "sine", 0.07);
+        }
+      }
+
+      /* ===================================================================
+         3. عناصر DOM والمتغيرات الرئيسية
+         =================================================================== */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const heartsContainer = document.getElementById("heartsContainer");
+      const hudStageLabel = document.getElementById("hudStageLabel");
+      const hudProgressText = document.getElementById("hudProgressText");
+      const hudProgressBar = document.getElementById("hudProgressBar");
+      const hudProgressFill = document.getElementById("hudProgressFill");
+      const hudScore = document.getElementById("hudScore");
+      const hudHighScore = document.getElementById("hudHighScore");
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const soundIconOn = document.getElementById("soundIconOn");
+      const soundIconOff = document.getElementById("soundIconOff");
+      const soundBtnText = document.getElementById("soundBtnText");
+      const exportScratchBtn = document.getElementById("exportScratchBtn");
+      const modalExportBtn = document.getElementById("modalExportBtn");
+
+      const touchControls = document.getElementById("touchControls");
+      const btnSteerLeft = document.getElementById("btnSteerLeft");
+      const btnSteerRight = document.getElementById("btnSteerRight");
+
+      const overlayBackdrop = document.getElementById("overlayBackdrop");
+      const modalKicker = document.getElementById("modalKicker");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalDesc = document.getElementById("modalDesc");
+      const controlsList = document.getElementById("controlsList");
+      const summaryRow = document.getElementById("summaryRow");
+      const summaryScore = document.getElementById("summaryScore");
+      const summaryHighScore = document.getElementById("summaryHighScore");
+      const primaryActionBtn = document.getElementById("primaryActionBtn");
+      const secondaryActionBtn = document.getElementById("secondaryActionBtn");
+      const shortcutNote = document.getElementById("shortcutNote");
+
+      const sound = new SoundManager();
+
+      let gameState = "START"; // START | PLAYING | STAGE_CLEAR | GAME_OVER | VICTORY
+      let stateEnteredAt = performance.now();
+      let currentStageIndex = 0;
+      let score = 0;
+      let highScore = loadHighScore();
+      let newRecordReached = false;
+      let hearts = 3;
+      const MAX_HEARTS = 3;
+
+      let roadScroll = 0;
+      let nextSpawnTimer = 0.8;
+      let nextCoinTimer = 2.0;
+      let cameraShake = 0;
+
+      const keys = { left: false, right: false };
+      let pointerSteerDir = 0; // -1 يسار، 1 يمين، 0 متوقف
+
+      let traffic = [];
+      let coins = [];
+      let particles = [];
+      let floatingTexts = [];
+      let confetti = [];
+
+      // سيارة اللاعب
+      const player = {
+        x: 480,
+        y: 446,
+        width: 54,
+        height: 92,
+        vx: 0,
+        maxSpeed: 420,
+        tilt: 0,
+        invulnTimer: 0,
+
+        reset() {
+          this.x = 480;
+          this.y = 446;
+          this.vx = 0;
+          this.tilt = 0;
+          this.invulnTimer = 0;
+        },
+
+        update(dt) {
+          if (this.invulnTimer > 0) {
+            this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+          }
+
+          let dir = 0;
+          if (keys.left) dir -= 1;
+          if (keys.right) dir += 1;
+          if (dir === 0 && pointerSteerDir !== 0) dir = pointerSteerDir;
+
+          const targetVx = dir * this.maxSpeed;
+          this.vx += (targetVx - this.vx) * Math.min(1, dt * 15);
+          this.x += this.vx * dt;
+
+          const minX = ROAD_LEFT + 38;
+          const maxX = ROAD_RIGHT - 38;
+          if (this.x < minX) {
+            this.x = minX;
+            this.vx = 0;
+          } else if (this.x > maxX) {
+            this.x = maxX;
+            this.vx = 0;
+          }
+
+          this.tilt = (this.vx / this.maxSpeed) * 0.14;
+        },
+
+        getHitbox() {
+          return {
+            x: this.x - 21,
+            y: this.y - 38,
+            w: 42,
+            h: 76
+          };
+        }
+      };
+
+      /* ===================================================================
+         4. التخزين المحلي وتحديث الشريط العلوي
+         =================================================================== */
+      function loadHighScore() {
+        try {
+          const val = Number(localStorage.getItem(STORAGE_KEY_HIGH) || "0");
+          return Number.isFinite(val) && val > 0 ? val : 0;
+        } catch {
+          return 0;
+        }
+      }
+
+      function saveHighScore(val) {
+        try {
+          localStorage.setItem(STORAGE_KEY_HIGH, String(val));
+        } catch {
+          // تجاهل
+        }
+      }
+
+      function renderHearts() {
+        heartsContainer.innerHTML = "";
+        for (let i = 0; i < MAX_HEARTS; i++) {
+          const alive = i < hearts;
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 24 24");
+          svg.setAttribute("class", `heart-icon ${alive ? "" : "lost"}`);
+          svg.setAttribute("aria-hidden", "true");
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z");
+          path.setAttribute("fill", alive ? "#ef4444" : "#475569");
+          path.setAttribute("stroke", alive ? "#fca5a5" : "#64748b");
+          path.setAttribute("stroke-width", "1.4");
+          svg.appendChild(path);
+          heartsContainer.appendChild(svg);
+        }
+      }
+
+      function updateHUD() {
+        const stage = STAGES[currentStageIndex];
+        hudStageLabel.innerHTML = `${stage.shortName} <span class="stage-sub">· ${stage.title}</span>`;
+        hudScore.textContent = String(score);
+        hudHighScore.textContent = String(highScore);
+
+        const span = stage.targetScore - stage.startScore;
+        const gained = Math.max(0, Math.min(span, score - stage.startScore));
+        const pct = Math.round((gained / span) * 100);
+        hudProgressText.textContent = `${Math.min(score, stage.targetScore)} / ${stage.targetScore}`;
+        hudProgressFill.style.width = `${pct}%`;
+        hudProgressBar.setAttribute("aria-valuenow", String(pct));
+      }
+
+      function updateSoundButtonUI() {
+        soundIconOn.style.display = sound.muted ? "none" : "block";
+        soundIconOff.style.display = sound.muted ? "block" : "none";
+        soundBtnText.textContent = sound.muted ? "مكتوم" : "الصوت";
+      }
+
+      function addScore(points) {
+        score += points;
+        if (score > highScore) {
+          highScore = score;
+          newRecordReached = true;
+          saveHighScore(highScore);
+        }
+        updateHUD();
+        checkStageCompletion();
+      }
+
+      /* ===================================================================
+         5. توليد السيارات المنافسة والعملات والانفجارات
+         =================================================================== */
+      const ENEMY_STYLES = [
+        { body: "#3b82f6", cabin: "#bfdbfe", stripe: "#fef08a", kind: "car" },
+        { body: "#10b981", cabin: "#bbf7d0", stripe: "#ffffff", kind: "car" },
+        { body: "#a855f7", cabin: "#e9d5ff", stripe: "#fde047", kind: "car" }
+      ];
+
+      function spawnTrafficEntity(laneIdx, forceStyle = null) {
+        const stage = STAGES[currentStageIndex];
+        let kind = "car";
+        let width = 52;
+        let height = 90;
+        let speed = stage.trafficSpeedMin + Math.random() * (stage.trafficSpeedMax - stage.trafficSpeedMin);
+        let style = ENEMY_STYLES[Math.floor(Math.random() * ENEMY_STYLES.length)];
+        let weaving = false;
+        let targetLane = laneIdx;
+
+        if (stage.allowTrucks && Math.random() < 0.34 && forceStyle !== "car") {
+          kind = "truck";
+          width = 62;
+          height = 128;
+          speed = stage.trafficSpeedMin * 0.9;
+          style = { body: "#f59e0b", cabin: "#fef3c7", stripe: "#78350f", kind: "truck" };
+        } else if (stage.allowWeaving && Math.random() < 0.42) {
+          weaving = true;
+          style = { body: "#ec4899", cabin: "#fbcfe8", stripe: "#22d3ee", kind: "racer" };
+          speed = stage.trafficSpeedMax;
+        }
+
+        traffic.push({
+          x: LANE_CENTERS[laneIdx],
+          y: -height,
+          width,
+          height,
+          speed,
+          style,
+          kind,
+          weaving,
+          laneIdx,
+          targetLane,
+          weaved: false,
+          passed: false
+        });
+      }
+
+      function spawnTrafficWave() {
+        const stage = STAGES[currentStageIndex];
+        const firstLane = Math.floor(Math.random() * 3);
+        spawnTrafficEntity(firstLane);
+
+        // في المراحل المتقدمة تظهر أحياناً سيارتان متوازيتان مع ترك مسار مفتوح للهروب
+        if (stage.allowDoubleWave && Math.random() < (stage.id === 3 ? 0.55 : 0.36)) {
+          const otherLanes = [0, 1, 2].filter((l) => l !== firstLane);
+          const secondLane = otherLanes[Math.floor(Math.random() * otherLanes.length)];
+          spawnTrafficEntity(secondLane, "car");
+        }
+      }
+
+      function spawnCoin() {
+        const lane = Math.floor(Math.random() * 3);
+        coins.push({
+          x: LANE_CENTERS[lane],
+          y: -30,
+          radius: 17,
+          speed: STAGES[currentStageIndex].trafficSpeedMin * 0.85,
+          spin: 0,
+          collected: false
+        });
+      }
+
+      function spawnParticles(x, y, count, colors) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 70 + Math.random() * 160;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 3 + Math.random() * 4,
+            life: 0.4 + Math.random() * 0.25,
+            maxLife: 0.65,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      function spawnConfettiBurst(count = 70) {
+        const colors = ["#ef4444", "#fbbf24", "#10b981", "#38bdf8", "#a855f7", "#ffffff"];
+        for (let i = 0; i < count; i++) {
+          confetti.push({
+            x: Math.random() * LOGICAL_WIDTH,
+            y: -20 - Math.random() * 240,
+            vx: (Math.random() - 0.5) * 140,
+            vy: 120 + Math.random() * 170,
+            size: 6 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 8,
+            color: colors[i % colors.length]
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color = "#ffffff", fontSize = 20) {
+        floatingTexts.push({ x, y, text, color, fontSize, life: 0.9, maxLife: 0.9 });
+      }
+
+      /* ===================================================================
+         6. الشاشات وتقدم المراحل
+         =================================================================== */
+      function showModal(config) {
+        modalKicker.textContent = config.kicker;
+        modalTitle.textContent = config.title;
+        modalDesc.textContent = config.desc;
+        controlsList.style.display = config.showControls ? "flex" : "none";
+        summaryRow.style.display = config.showSummary ? "flex" : "none";
+        summaryScore.textContent = String(score);
+        summaryHighScore.textContent = newRecordReached ? `${highScore} (رقم جديد!)` : String(highScore);
+
+        primaryActionBtn.textContent = config.primaryLabel;
+        primaryActionBtn.onclick = config.onPrimary;
+        modalExportBtn.style.display = config.showExport ? "inline-flex" : "none";
+
+        if (config.secondaryLabel) {
+          secondaryActionBtn.style.display = "inline-flex";
+          secondaryActionBtn.textContent = config.secondaryLabel;
+          secondaryActionBtn.onclick = config.onSecondary;
+        } else {
+          secondaryActionBtn.style.display = "none";
+        }
+
+        shortcutNote.style.display = config.showShortcut ? "block" : "none";
+        touchControls.classList.add("hidden");
+        overlayBackdrop.classList.remove("hidden");
+      }
+
+      function hideModal() {
+        overlayBackdrop.classList.add("hidden");
+        touchControls.classList.remove("hidden");
+      }
+
+      function startStage(stageIndex, resetScoreToStart = true) {
+        currentStageIndex = stageIndex;
+        const stage = STAGES[currentStageIndex];
+        if (resetScoreToStart) score = stage.startScore;
+        hearts = MAX_HEARTS;
+        traffic = [];
+        coins = [];
+        particles = [];
+        floatingTexts = [];
+        confetti = [];
+        nextSpawnTimer = 0.7;
+        nextCoinTimer = 1.9;
+        cameraShake = 0;
+        pointerSteerDir = 0;
+        player.reset();
+        renderHearts();
+        updateHUD();
+        gameState = "PLAYING";
+        stateEnteredAt = performance.now();
+        hideModal();
+        sound.playEngineStart();
+      }
+
+      function checkStageCompletion() {
+        if (gameState !== "PLAYING") return;
+        const stage = STAGES[currentStageIndex];
+        if (score < stage.targetScore) return;
+
+        if (currentStageIndex < STAGES.length - 1) {
+          gameState = "STAGE_CLEAR";
+          stateEnteredAt = performance.now();
+          score = stage.targetScore;
+          updateHUD();
+          sound.playStageWin();
+          spawnConfettiBurst(45);
+
+          const next = STAGES[currentStageIndex + 1];
+          showModal({
+            kicker: `اكتملت ${stage.shortName} · ${stage.title}`,
+            title: "أحسنت! انتقلت للمرحلة التالية",
+            desc: `المرحلة القادمة: "${next.title}" (${next.difficultyLabel}) — استعد لسرعة أعلى نحو ${next.targetScore} نقطة!`,
+            showControls: false,
+            showSummary: true,
+            showExport: false,
+            primaryLabel: "المتابعة",
+            showShortcut: true,
+            onPrimary: () => {
+              sound.playClick();
+              startStage(currentStageIndex + 1, false);
+            }
+          });
+        } else {
+          gameState = "VICTORY";
+          stateEnteredAt = performance.now();
+          updateHUD();
+          sound.playVictory();
+          spawnConfettiBurst(95);
+
+          showModal({
+            kicker: "بطل المضمار · اكتملت جميع المراحل",
+            title: "مبارك الفوز بالبطولة!",
+            desc: "لقد تجاوزت جميع العقبات والسيارات المناورة في السباق الليلي وحققت الفوز النهائي.",
+            showControls: false,
+            showSummary: true,
+            showExport: true,
+            primaryLabel: "العب من جديد",
+            showShortcut: true,
+            onPrimary: () => {
+              sound.playClick();
+              newRecordReached = false;
+              startStage(0, true);
+            }
+          });
+        }
+      }
+
+      function triggerGameOver() {
+        gameState = "GAME_OVER";
+        stateEnteredAt = performance.now();
+        sound.playGameOver();
+        const stage = STAGES[currentStageIndex];
+
+        showModal({
+          kicker: `${stage.shortName} · ${stage.title}`,
+          title: "انتهت القلوب!",
+          desc: "اصطدمت السيارة ثلاث مرات! أعد هذه المرحلة بتركيز أعلى لتتجاوز التحدي.",
+          showControls: false,
+          showSummary: true,
+          showExport: false,
+          primaryLabel: "إعادة المرحلة الحالية",
+          secondaryLabel: currentStageIndex > 0 ? "البدء من المرحلة ١" : null,
+          showShortcut: true,
+          onPrimary: () => {
+            sound.playClick();
+            startStage(currentStageIndex, true);
+          },
+          onSecondary: () => {
+            sound.playClick();
+            newRecordReached = false;
+            startStage(0, true);
+          }
+        });
+      }
+
+      function showStartScreen() {
+        gameState = "START";
+        stateEnteredAt = performance.now();
+        currentStageIndex = 0;
+        score = 0;
+        hearts = MAX_HEARTS;
+        newRecordReached = false;
+        player.reset();
+        renderHearts();
+        updateHUD();
+
+        showModal({
+          kicker: "لعبة سيارات · ٣ مراحل متدرجة",
+          title: "تحدي السيارات السريعة",
+          desc: "تفادَ السيارات والشاحنات المتسارعة، اجمع العملات الذهبية، أو حمّل نسخة سكراتش (.sb3) لاستيرادها في تطبيق سكراتش مباشرة!",
+          showControls: true,
+          showSummary: highScore > 0,
+          showExport: true,
+          primaryLabel: "ابدأ السباق",
+          showShortcut: true,
+          onPrimary: () => {
+            sound.playClick();
+            newRecordReached = false;
+            startStage(0, true);
+          }
+        });
+      }
+
+      /* ===================================================================
+         7. فحص التصادم والتحديث المنطقي
+         =================================================================== */
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function handleCrash(enemy) {
+        if (player.invulnTimer > 0) return;
+        hearts = Math.max(0, hearts - 1);
+        player.invulnTimer = 1.5;
+        cameraShake = 11;
+        renderHearts();
+        spawnParticles(player.x, player.y - 18, 16, ["#ef4444", "#fbbf24", "#ffffff"]);
+        addFloatingText(player.x, player.y - 68, "-1 ❤", "#ef4444", 22);
+        sound.playCrash();
+        enemy.passed = true;
+
+        if (hearts <= 0) {
+          triggerGameOver();
+        }
+      }
+
+      function update(dt) {
+        const stage = STAGES[currentStageIndex];
+
+        if (confetti.length > 0) {
+          for (let i = confetti.length - 1; i >= 0; i--) {
+            const p = confetti[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.rot += p.rotSpeed * dt;
+            if (p.y > LOGICAL_HEIGHT + 30) {
+              if (gameState === "VICTORY") {
+                p.y = -20;
+                p.x = Math.random() * LOGICAL_WIDTH;
+              } else {
+                confetti.splice(i, 1);
+              }
+            }
+          }
+        }
+
+        if (gameState !== "PLAYING") {
+          if (gameState === "START") roadScroll += 170 * dt;
+          return;
+        }
+
+        roadScroll += stage.trafficSpeedMin * 1.15 * dt;
+        if (cameraShake > 0) cameraShake = Math.max(0, cameraShake - dt * 30);
+
+        player.update(dt);
+
+        nextSpawnTimer -= dt;
+        if (nextSpawnTimer <= 0) {
+          spawnTrafficWave();
+          nextSpawnTimer = stage.spawnMin + Math.random() * (stage.spawnMax - stage.spawnMin);
+        }
+
+        nextCoinTimer -= dt;
+        if (nextCoinTimer <= 0) {
+          spawnCoin();
+          nextCoinTimer = 2.3 + Math.random() * 1.8;
+        }
+
+        const phb = player.getHitbox();
+
+        for (let i = traffic.length - 1; i >= 0; i--) {
+          const e = traffic[i];
+          e.y += e.speed * dt;
+
+          // مناورة تغيير المسار في المرحلة الثالثة
+          if (e.weaving && !e.weaved && e.y > 120) {
+            e.weaved = true;
+            const choices = [0, 1, 2].filter((l) => l !== e.laneIdx);
+            e.targetLane = choices[Math.floor(Math.random() * choices.length)];
+          }
+          if (e.weaving) {
+            const tx = LANE_CENTERS[e.targetLane];
+            e.x += (tx - e.x) * Math.min(1, dt * 4.8);
+          }
+
+          const ehb = {
+            x: e.x - e.width * 0.4,
+            y: e.y - e.height * 0.42,
+            w: e.width * 0.8,
+            h: e.height * 0.84
+          };
+
+          if (rectsOverlap(phb, ehb)) {
+            handleCrash(e);
+            if (gameState !== "PLAYING") return;
+          }
+
+          if (!e.passed && e.y - e.height * 0.5 > player.y + player.height * 0.45) {
+            e.passed = true;
+            addScore(10);
+            addFloatingText(player.x, player.y - 62, "+10", "#4ade80", 19);
+            sound.playPass();
+            if (gameState !== "PLAYING") return;
+          }
+
+          if (e.y > LOGICAL_HEIGHT + 120) {
+            traffic.splice(i, 1);
+          }
+        }
+
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const c = coins[i];
+          c.y += c.speed * dt;
+          c.spin += dt * 4;
+
+          const chb = { x: c.x - c.radius, y: c.y - c.radius, w: c.radius * 2, h: c.radius * 2 };
+          if (!c.collected && rectsOverlap(phb, chb)) {
+            c.collected = true;
+            spawnParticles(c.x, c.y, 14, ["#fde047", "#f59e0b", "#ffffff"]);
+            addFloatingText(c.x, c.y - 16, "+25", "#fde047", 23);
+            sound.playCoin();
+            addScore(25);
+            coins.splice(i, 1);
+            if (gameState !== "PLAYING") return;
+            continue;
+          }
+
+          if (c.y > LOGICAL_HEIGHT + 50) {
+            coins.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 45 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      /* ===================================================================
+         8. رسم المضمار والسيارات على Canvas
+         =================================================================== */
+      function drawRoad() {
+        const stage = STAGES[currentStageIndex];
+
+        // جوانب الطريق
+        ctx.fillStyle = stage.shoulderColor;
+        ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+        // عناصر جانبية متحركة (أشجار / صخور / أعمدة إنارة)
+        const propGap = 110;
+        const propOffset = roadScroll % propGap;
+        for (let py = -propGap + propOffset; py < LOGICAL_HEIGHT + propGap; py += propGap) {
+          for (const px of [95, 165, 795, 865]) {
+            if (stage.theme === "day") {
+              ctx.fillStyle = "#14532d";
+              ctx.beginPath();
+              ctx.arc(px, py, 24, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "#22c55e";
+              ctx.beginPath();
+              ctx.arc(px - 4, py - 4, 16, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (stage.theme === "sunset") {
+              ctx.fillStyle = "#92400e";
+              ctx.beginPath();
+              ctx.ellipse(px, py, 22, 14, 0.3, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              // أعمدة إنارة ليلية متوهجة
+              ctx.fillStyle = "rgba(56, 189, 248, 0.2)";
+              ctx.beginPath();
+              ctx.arc(px, py, 26, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "#bae6fd";
+              ctx.beginPath();
+              ctx.arc(px, py, 6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // جسم الطريق الإسفلتي
+        ctx.fillStyle = stage.roadColor;
+        ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, LOGICAL_HEIGHT);
+
+        // حواف الرصيف المخططة
+        const curbH = 36;
+        const curbOff = roadScroll % (curbH * 2);
+        for (let cy = -curbH * 2 + curbOff; cy < LOGICAL_HEIGHT + curbH; cy += curbH) {
+          const isAlt = Math.floor((cy - curbOff) / curbH) % 2 === 0;
+          ctx.fillStyle = isAlt ? stage.curbA : stage.curbB;
+          ctx.fillRect(ROAD_LEFT - 14, cy, 14, curbH);
+          ctx.fillRect(ROAD_RIGHT, cy, 14, curbH);
+        }
+
+        // خطوط المسارات المتقطعة
+        const dashGap = 76;
+        const dashOff = roadScroll % dashGap;
+        ctx.fillStyle = stage.laneColor;
+        for (let dy = -dashGap + dashOff; dy < LOGICAL_HEIGHT + dashGap; dy += dashGap) {
+          ctx.fillRect(ROAD_LEFT + 157, dy, 6, 40);
+          ctx.fillRect(ROAD_LEFT + 317, dy, 6, 40);
+        }
+      }
+
+      function drawCarSprite(x, y, w, h, tilt, palette, facingUp, isNight, kind = "car") {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+
+        // ظل السيارة
+        ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+        ctx.beginPath();
+        ctx.roundRect(-w / 2 + 4, -h / 2 + 6, w, h, 12);
+        ctx.fill();
+
+        // العجلات الأربع
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-w / 2 - 4, -h / 2 + 12, 6, 18);
+        ctx.fillRect(w / 2 - 2, -h / 2 + 12, 6, 18);
+        ctx.fillRect(-w / 2 - 4, h / 2 - 30, 6, 18);
+        ctx.fillRect(w / 2 - 2, h / 2 - 30, 6, 18);
+
+        // أضواء أمامية ليلية متوهجة
+        if (isNight) {
+          const beamDir = facingUp ? -1 : 1;
+          const beamY = facingUp ? -h / 2 : h / 2;
+          const grad = ctx.createLinearGradient(0, beamY, 0, beamY + beamDir * 115);
+          grad.addColorStop(0, "rgba(254, 240, 138, 0.42)");
+          grad.addColorStop(1, "rgba(254, 240, 138, 0)");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.36, beamY);
+          ctx.lineTo(-w * 0.72, beamY + beamDir * 115);
+          ctx.lineTo(w * 0.72, beamY + beamDir * 115);
+          ctx.lineTo(w * 0.36, beamY);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // هيكل السيارة
+        ctx.fillStyle = palette.body;
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -h / 2, w, h, 12);
+        ctx.fill();
+
+        if (kind === "truck") {
+          // مقطورة الشاحنة
+          ctx.fillStyle = "#fef3c7";
+          ctx.beginPath();
+          ctx.roundRect(-w / 2 + 4, -h / 2 + 8, w - 8, h * 0.62, 6);
+          ctx.fill();
+          ctx.fillStyle = palette.stripe;
+          ctx.fillRect(-4, -h / 2 + 12, 8, h * 0.54);
+          // مقصورة القيادة في الأسفل (المقدمة)
+          ctx.fillStyle = "#1e293b";
+          ctx.beginPath();
+          ctx.roundRect(-w / 2 + 7, h * 0.16, w - 14, 18, 4);
+          ctx.fill();
+        } else {
+          // خط السباق
+          ctx.fillStyle = palette.stripe;
+          ctx.fillRect(-4, -h / 2 + 4, 8, h - 8);
+
+          // الزجاج والسقف
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.roundRect(-w * 0.36, -h * 0.25, w * 0.72, h * 0.48, 7);
+          ctx.fill();
+
+          ctx.fillStyle = palette.cabin;
+          ctx.beginPath();
+          ctx.roundRect(-w * 0.3, facingUp ? -h * 0.21 : 0, w * 0.6, h * 0.19, 4);
+          ctx.fill();
+        }
+
+        // المصابيح
+        ctx.fillStyle = "#fef08a";
+        if (facingUp) {
+          ctx.fillRect(-w * 0.38, -h / 2 + 2, 10, 5);
+          ctx.fillRect(w * 0.38 - 10, -h / 2 + 2, 10, 5);
+          ctx.fillStyle = "#991b1b";
+          ctx.fillRect(-w * 0.36, h / 2 - 5, 10, 4);
+          ctx.fillRect(w * 0.36 - 10, h / 2 - 5, 10, 4);
+        } else {
+          ctx.fillRect(-w * 0.38, h / 2 - 7, 10, 5);
+          ctx.fillRect(w * 0.38 - 10, h / 2 - 7, 10, 5);
+        }
+
+        ctx.restore();
+      }
+
+      function render() {
+        const stage = STAGES[currentStageIndex];
+        const isNight = stage.theme === "night";
+
+        ctx.save();
+        if (cameraShake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * cameraShake, (Math.random() - 0.5) * cameraShake);
+        }
+
+        drawRoad();
+
+        // رسم العملات الذهبية
+        for (const c of coins) {
+          const widthScale = 0.45 + 0.55 * Math.abs(Math.cos(c.spin));
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.fillStyle = "rgba(253, 224, 71, 0.25)";
+          ctx.beginPath();
+          ctx.arc(0, 0, c.radius * 1.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.scale(widthScale, 1);
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(0, 0, c.radius * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // رسم السيارات المنافسة
+        for (const e of traffic) {
+          drawCarSprite(e.x, e.y, e.width, e.height, 0, e.style, false, isNight, e.kind);
+        }
+
+        // رسم سيارة اللاعب مع تأثير الوميض أثناء الحماية
+        const showPlayer = player.invulnTimer <= 0 || Math.sin(player.invulnTimer * 36) > 0;
+        if (showPlayer) {
+          drawCarSprite(
+            player.x,
+            player.y,
+            player.width,
+            player.height,
+            player.tilt,
+            { body: "#ef4444", cabin: "#e0f2fe", stripe: "#ffffff" },
+            true,
+            isNight,
+            "car"
+          );
+        }
+
+        // الجزيئات والقصاصات والنصوص العائمة
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        for (const c of confetti) {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.66);
+          ctx.restore();
+        }
+
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, (ft.life / ft.maxLife) * 1.25));
+          ctx.font = `800 ${ft.fontSize}px ${getComputedStyle(document.body).fontFamily}`;
+          ctx.textAlign = "center";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "rgba(15, 23, 42, 0.8)";
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      /* ===================================================================
+         9. حلقة الرسم والأزرار
+         =================================================================== */
+      let lastTime = performance.now();
+      function gameLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "ArrowLeft" || e.code === "KeyA") {
+          keys.left = true;
+        } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+          keys.right = true;
+        } else if ((e.code === "Space" || e.key === " ") && gameState !== "PLAYING") {
+          e.preventDefault();
+          if (!e.repeat && performance.now() - stateEnteredAt > 350) {
+            primaryActionBtn.click();
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
+        if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+      });
+
+      // التوجيه باللمس أو النقر على جانبي الطريق
+      function bindPad(btn, dir) {
+        const down = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          pointerSteerDir = dir;
+          btn.classList.add("pressed");
+        };
+        const up = (e) => {
+          e.preventDefault();
+          if (pointerSteerDir === dir) pointerSteerDir = 0;
+          btn.classList.remove("pressed");
+        };
+        btn.addEventListener("pointerdown", down);
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointerleave", up);
+        btn.addEventListener("pointercancel", up);
+      }
+      bindPad(btnSteerLeft, -1);
+      bindPad(btnSteerRight, 1);
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (gameState !== "PLAYING") return;
+        const rect = canvas.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+        pointerSteerDir = relX < 0.5 ? -1 : 1;
+      });
+      window.addEventListener("pointerup", () => {
+        pointerSteerDir = 0;
+        btnSteerLeft.classList.remove("pressed");
+        btnSteerRight.classList.remove("pressed");
+      });
+
+      soundToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        sound.toggleMute();
+        updateSoundButtonUI();
+      });
+
+      /* ===================================================================
+         10. مولّد ومصدّر لعبة السيارات إلى سكراتش 3.0 (.sb3)
+         =================================================================== */
+      function utf8ToBytes(str) {
+        return new TextEncoder().encode(str);
+      }
+
+      function md5Hex(bytes) {
+        const len = bytes.length;
+        const n = (((len + 8) >> 6) + 1) << 4;
+        const words = new Uint32Array(n);
+        for (let i = 0; i < len; i++) words[i >> 2] |= bytes[i] << ((i % 4) << 3);
+        words[len >> 2] |= 0x80 << ((len % 4) << 3);
+        words[n - 2] = (len << 3) >>> 0;
+        words[n - 1] = Math.floor(len / 0x20000000);
+        const s = [
+          7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+          5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+          4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+          6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21
+        ];
+        const k = new Uint32Array(64);
+        for (let i = 0; i < 64; i++) k[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000);
+        let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+        for (let i = 0; i < n; i += 16) {
+          let A = a0, B = b0, C = c0, D = d0;
+          for (let j = 0; j < 64; j++) {
+            let f, g;
+            if (j < 16) { f = (B & C) | (~B & D); g = j; }
+            else if (j < 32) { f = (D & B) | (~D & C); g = (5 * j + 1) % 16; }
+            else if (j < 48) { f = B ^ C ^ D; g = (3 * j + 5) % 16; }
+            else { f = C ^ (B | ~D); g = (7 * j) % 16; }
+            const temp = D; D = C; C = B;
+            const sum = (A + f + k[j] + words[i + g]) >>> 0;
+            B = (B + (((sum << s[j]) | (sum >>> (32 - s[j]))) >>> 0)) >>> 0;
+            A = temp;
+          }
+          a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+        }
+        const hex = (v) => [0, 1, 2, 3].map((b) => ((v >>> (b * 8)) & 0xff).toString(16).padStart(2, "0")).join("");
+        return hex(a0) + hex(b0) + hex(c0) + hex(d0);
+      }
+
+      const CRC_TABLE = (() => {
+        const tbl = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          tbl[i] = c >>> 0;
+        }
+        return tbl;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      function buildZipBlob(entries) {
+        const localParts = [], centralParts = [];
+        let offset = 0;
+        for (const entry of entries) {
+          const nameBytes = utf8ToBytes(entry.name);
+          const data = entry.data, crc = crc32(data), size = data.length;
+          const local = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(local.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          local.set(nameBytes, 30);
+          localParts.push(local, data);
+
+          const central = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(central.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          central.set(nameBytes, 46);
+          centralParts.push(central);
+          offset += local.length + size;
+        }
+        const centralSize = centralParts.reduce((a, p) => a + p.length, 0);
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        return new Blob([...localParts, ...centralParts, eocd], { type: "application/octet-stream" });
+      }
+
+      function synthesizeWav(sampleCount, sampleRate, sampleFn) {
+        const dataBytes = sampleCount * 2;
+        const buf = new Uint8Array(44 + dataBytes);
+        const dv = new DataView(buf.buffer);
+        const w = (off, s) => { for (let i = 0; i < s.length; i++) buf[off + i] = s.charCodeAt(i); };
+        w(0, "RIFF"); dv.setUint32(4, 36 + dataBytes, true); w(8, "WAVE"); w(12, "fmt ");
+        dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+        dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * 2, true);
+        dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+        w(36, "data"); dv.setUint32(40, dataBytes, true);
+        for (let i = 0; i < sampleCount; i++) {
+          const v = Math.max(-1, Math.min(1, sampleFn(i / sampleRate, i / sampleCount)));
+          dv.setInt16(44 + i * 2, Math.round(v * 32767), true);
+        }
+        return { bytes: buf, sampleCount, rate: sampleRate };
+      }
+
+      function buildScratchCarRaceSb3() {
+        const filesMap = new Map();
+        const registerAsset = (data, format) => {
+          const bytes = typeof data === "string" ? utf8ToBytes(data) : data;
+          const id = md5Hex(bytes);
+          const md5ext = `${id}.${format}`;
+          filesMap.set(md5ext, bytes);
+          return { assetId: id, md5ext };
+        };
+        const makeCostume = (name, svg, cx, cy) => {
+          const a = registerAsset(svg, "svg");
+          return { name, bitmapResolution: 1, dataFormat: "svg", assetId: a.assetId, md5ext: a.md5ext, rotationCenterX: cx, rotationCenterY: cy };
+        };
+        const makeSound = (name, wav) => {
+          const a = registerAsset(wav.bytes, "wav");
+          return { name, assetId: a.assetId, dataFormat: "wav", format: "", md5ext: a.md5ext, rate: wav.rate, sampleCount: wav.sampleCount };
+        };
+
+        // --- خلفيات الطريق للمراحل الثلاث (480x360) ---
+        const makeRoadBackdrop = (shoulder, road, curbA, curbB, lane, treeColor) => {
+          let dashes = "";
+          for (let y = 12; y < 350; y += 54) {
+            dashes += `<rect x="197" y="${y}" width="5" height="28" fill="${lane}"/><rect x="278" y="${y}" width="5" height="28" fill="${lane}"/>`;
+          }
+          let curbs = "";
+          for (let i = 0; i < 12; i++) {
+            const c = i % 2 === 0 ? curbA : curbB;
+            curbs += `<rect x="110" y="${i * 30}" width="10" height="30" fill="${c}"/><rect x="360" y="${i * 30}" width="10" height="30" fill="${c}"/>`;
+          }
+          return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+            <rect width="480" height="360" fill="${shoulder}"/>
+            <circle cx="52" cy="70" r="18" fill="${treeColor}"/><circle cx="428" cy="120" r="18" fill="${treeColor}"/>
+            <circle cx="60" cy="240" r="20" fill="${treeColor}"/><circle cx="420" cy="275" r="20" fill="${treeColor}"/>
+            <rect x="120" y="0" width="240" height="360" fill="${road}"/>
+            ${curbs}${dashes}
+          </svg>`;
+        };
+
+        const bgStage1 = makeRoadBackdrop("#16a34a", "#334155", "#ef4444", "#ffffff", "#e2e8f0", "#14532d");
+        const bgStage2 = makeRoadBackdrop("#d97706", "#292524", "#f59e0b", "#fef3c7", "#fde68a", "#92400e");
+        const bgStage3 = makeRoadBackdrop("#0f172a", "#111827", "#06b6d4", "#f43f5e", "#38bdf8", "#1e293b");
+
+        // --- رسومات السيارات والعملة وأزرار التحكم واللافتات ---
+        const makeCarSvg = (body, cabin, stripe, up = true, truck = false) => {
+          const w = truck ? 50 : 44;
+          const h = truck ? 88 : 74;
+          if (truck) {
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+              <rect x="1" y="10" width="4" height="14" fill="#0f172a"/><rect x="${w - 5}" y="10" width="4" height="14" fill="#0f172a"/>
+              <rect x="1" y="${h - 24}" width="4" height="14" fill="#0f172a"/><rect x="${w - 5}" y="${h - 24}" width="4" height="14" fill="#0f172a"/>
+              <rect x="4" y="2" width="${w - 8}" height="${h - 4}" rx="8" fill="${body}"/>
+              <rect x="8" y="8" width="${w - 16}" height="48" rx="4" fill="#fef3c7"/>
+              <rect x="22" y="10" width="6" height="44" fill="${stripe}"/>
+              <rect x="10" y="62" width="${w - 20}" height="14" rx="3" fill="#1e293b"/>
+              <rect x="8" y="${h - 6}" width="8" height="4" fill="#fef08a"/><rect x="${w - 16}" y="${h - 6}" width="8" height="4" fill="#fef08a"/>
+            </svg>`;
+          }
+          const lightsTop = up ? "#fef08a" : "#991b1b";
+          const lightsBot = up ? "#991b1b" : "#fef08a";
+          return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+            <rect x="0" y="10" width="5" height="14" rx="2" fill="#0f172a"/><rect x="${w - 5}" y="10" width="5" height="14" rx="2" fill="#0f172a"/>
+            <rect x="0" y="${h - 24}" width="5" height="14" rx="2" fill="#0f172a"/><rect x="${w - 5}" y="${h - 24}" width="5" height="14" rx="2" fill="#0f172a"/>
+            <rect x="4" y="2" width="${w - 8}" height="${h - 4}" rx="10" fill="${body}"/>
+            <rect x="19" y="4" width="6" height="${h - 8}" fill="${stripe}"/>
+            <rect x="10" y="19" width="${w - 20}" height="34" rx="5" fill="#0f172a"/>
+            <rect x="12" y="${up ? 21 : 37}" width="${w - 24}" height="14" rx="3" fill="${cabin}"/>
+            <rect x="9" y="3" width="8" height="4" fill="${lightsTop}"/><rect x="${w - 17}" y="3" width="8" height="4" fill="${lightsTop}"/>
+            <rect x="9" y="${h - 7}" width="8" height="4" fill="${lightsBot}"/><rect x="${w - 17}" y="${h - 7}" width="8" height="4" fill="${lightsBot}"/>
+          </svg>`;
+        };
+
+        const coinSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="16" fill="#fde047" opacity="0.35"/>
+          <circle cx="18" cy="18" r="13" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/>
+          <circle cx="18" cy="18" r="8" fill="#fde047"/>
+        </svg>`;
+
+        const makeArrowBtnSvg = (dir) => `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="48" viewBox="0 0 56 48">
+          <rect x="2" y="2" width="52" height="44" rx="12" fill="#0f172a" fill-opacity="0.65" stroke="#ffffff" stroke-opacity="0.5" stroke-width="2"/>
+          <path d="${dir === "left" ? "M34 12 L20 24 L34 36" : "M22 12 L36 24 L22 36"}" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`;
+
+        const makeBannerSvg = (title, sub, btnText, accent) => `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="220" viewBox="0 0 380 220">
+          <rect x="6" y="6" width="368" height="208" rx="22" fill="#ffffff" stroke="${accent}" stroke-width="4"/>
+          <text x="190" y="68" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="25" font-weight="bold" fill="#0f172a">${title}</text>
+          <text x="190" y="108" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="16" fill="#475569">${sub}</text>
+          <rect x="95" y="140" width="190" height="46" rx="12" fill="${accent}"/>
+          <text x="190" y="170" text-anchor="middle" font-family="Tahoma, Arial, sans-serif" font-size="18" font-weight="bold" fill="#ffffff">${btnText}</text>
+        </svg>`;
+
+        // --- الأصوات المدمجة (22050Hz) ---
+        const wavStart = synthesizeWav(4400, 22050, (t, p) => Math.sin(2 * Math.PI * (140 + p * 220) * t) * (1 - p * 0.6) * 0.55);
+        const wavCoin = synthesizeWav(5200, 22050, (t, p) => Math.sin(2 * Math.PI * (p < 0.5 ? 740 : 1140) * t) * (1 - p * 0.7) * 0.6);
+        const wavCrash = synthesizeWav(4800, 22050, (t, p) => Math.sin(2 * Math.PI * (170 - p * 110) * t) * (1 - p) * 0.7);
+        const wavWin = synthesizeWav(10400, 22050, (t, p) => {
+          const notes = [523, 659, 784, 1046];
+          return Math.sin(2 * Math.PI * notes[Math.min(3, Math.floor(p * 4))] * t) * (1 - p * 0.4) * 0.6;
+        });
+
+        // --- أداة بناء الكتل المضمونة (بدون أي كتل يتيمة) ---
+        let uidCounter = 1;
+        const nextId = () => `c${uidCounter++}`;
+
+        const VAR_SCORE = ["النقاط", "v_score"];
+        const VAR_HEARTS = ["القلوب", "v_hearts"];
+        const VAR_STAGE = ["المرحلة", "v_stage"];
+        const VAR_HIGH = ["أعلى_نتيجة", "v_high"];
+        const VAR_STATE = ["حالة_اللعب", "v_state"];
+        const VAR_STEER = ["توجيه_اللمس", "v_steer"];
+
+        const BC_HIT = ["تصادم", "bc_hit"];
+        const BC_STAGE_START = ["بدء_مرحلة", "bc_stage_start"];
+        const BC_CHECK = ["فحص_المرحلة", "bc_check"];
+        const BC_SCREEN = ["تحديث_الشاشة", "bc_screen"];
+        const BC_ACTION = ["ابدأ_أو_تابع", "bc_action"];
+
+        function createHelper(blocksMap) {
+          const num = (v) => [1, [4, String(v)]];
+          const str = (v) => [1, [10, String(v)]];
+          const vRef = (vt) => [3, [12, vt[0], vt[1]], [4, "0"]];
+
+          const add = (opcode, inputs = {}, fields = {}, shadow = false) => {
+            const id = nextId();
+            blocksMap[id] = { opcode, next: null, parent: null, inputs, fields, shadow, topLevel: false };
+            return id;
+          };
+          const menu = (opcode, fieldName, val, parentId) => {
+            const id = add(opcode, {}, { [fieldName]: [val, null] }, true);
+            blocksMap[id].parent = parentId;
+            return id;
+          };
+          const chain = (ids, parentId = null) => {
+            const clean = ids.filter(Boolean);
+            for (let i = 0; i < clean.length; i++) {
+              blocksMap[clean[i]].parent = i === 0 ? parentId : clean[i - 1];
+              blocksMap[clean[i]].next = i < clean.length - 1 ? clean[i + 1] : null;
+            }
+            return clean[0] || null;
+          };
+          const topStack = (x, y, hatId, bodyIds) => {
+            blocksMap[hatId].topLevel = true;
+            blocksMap[hatId].x = x;
+            blocksMap[hatId].y = y;
+            blocksMap[hatId].parent = null;
+            blocksMap[hatId].next = chain(bodyIds, hatId);
+            return hatId;
+          };
+          const rep = (opcode, inputs = {}, fields = {}) => add(opcode, inputs, fields, false);
+          const asVal = (v) => (typeof v === "string" ? [3, v, [4, ""]] : v);
+          const asBool = (v) => (typeof v === "string" ? [2, v] : v);
+
+          const eq = (a, b) => rep("operator_equals", { OPERAND1: asVal(a), OPERAND2: asVal(b) });
+          const gt = (a, b) => rep("operator_gt", { OPERAND1: asVal(a), OPERAND2: asVal(b) });
+          const lt = (a, b) => rep("operator_lt", { OPERAND1: asVal(a), OPERAND2: asVal(b) });
+          const and = (a, b) => rep("operator_and", { OPERAND1: asBool(a), OPERAND2: asBool(b) });
+          const or = (a, b) => rep("operator_or", { OPERAND1: asBool(a), OPERAND2: asBool(b) });
+          const not = (a) => rep("operator_not", { OPERAND: asBool(a) });
+          const randOp = (a, b) => rep("operator_random", { FROM: num(a), TO: num(b) });
+
+          const bindExpr = (id, parentId) => {
+            const b = blocksMap[id];
+            if (!b) return [2, id];
+            b.parent = parentId;
+            for (const key of Object.keys(b.inputs)) {
+              const inp = b.inputs[key];
+              if (Array.isArray(inp) && typeof inp[1] === "string" && blocksMap[inp[1]]) {
+                bindExpr(inp[1], id);
+              }
+            }
+            return [2, id];
+          };
+          const bindVal = (id, parentId) => {
+            const b = blocksMap[id];
+            if (b) {
+              b.parent = parentId;
+              for (const key of Object.keys(b.inputs)) {
+                const inp = b.inputs[key];
+                if (Array.isArray(inp) && typeof inp[1] === "string" && blocksMap[inp[1]]) {
+                  bindVal(inp[1], id);
+                }
+              }
+            }
+            return [3, id, [4, ""]];
+          };
+
+          const setVar = (vt, val) => {
+            const id = add("data_setvariableto", { VALUE: asVal(val) }, { VARIABLE: [vt[0], vt[1]] });
+            if (typeof val === "string") bindVal(val, id);
+            return id;
+          };
+          const chgVar = (vt, val) => {
+            const id = add("data_changevariableby", { VALUE: asVal(val) }, { VARIABLE: [vt[0], vt[1]] });
+            if (typeof val === "string") bindVal(val, id);
+            return id;
+          };
+          const broadcast = (bc) => add("event_broadcast", { BROADCAST_INPUT: [1, [11, bc[0], bc[1]]] });
+          const ifBlock = (condId, bodyIds) => {
+            const id = add("control_if", {});
+            blocksMap[id].inputs.CONDITION = bindExpr(condId, id);
+            const sub = chain(bodyIds, id);
+            if (sub) blocksMap[id].inputs.SUBSTACK = [2, sub];
+            return id;
+          };
+          const ifElseBlock = (condId, thenIds, elseIds) => {
+            const id = add("control_if_else", {});
+            blocksMap[id].inputs.CONDITION = bindExpr(condId, id);
+            const s1 = chain(thenIds, id), s2 = chain(elseIds, id);
+            if (s1) blocksMap[id].inputs.SUBSTACK = [2, s1];
+            if (s2) blocksMap[id].inputs.SUBSTACK2 = [2, s2];
+            return id;
+          };
+          const forever = (bodyIds) => {
+            const id = add("control_forever", {});
+            const sub = chain(bodyIds, id);
+            if (sub) blocksMap[id].inputs.SUBSTACK = [2, sub];
+            return id;
+          };
+          const repeat = (times, bodyIds) => {
+            const id = add("control_repeat", { TIMES: num(times) });
+            const sub = chain(bodyIds, id);
+            if (sub) blocksMap[id].inputs.SUBSTACK = [2, sub];
+            return id;
+          };
+          const repeatUntil = (condId, bodyIds) => {
+            const id = add("control_repeat_until", {});
+            blocksMap[id].inputs.CONDITION = bindExpr(condId, id);
+            const sub = chain(bodyIds, id);
+            if (sub) blocksMap[id].inputs.SUBSTACK = [2, sub];
+            return id;
+          };
+          const wait = (sec) => {
+            const id = add("control_wait", { DURATION: typeof sec === "string" ? [3, sec, [4, ""]] : num(sec) });
+            if (typeof sec === "string") bindVal(sec, id);
+            return id;
+          };
+          const keyPressed = (keyName) => {
+            const id = add("sensing_keypressed", {});
+            blocksMap[id].inputs.KEY_OPTION = [1, menu("sensing_keyoptions", "KEY_OPTION", keyName, id)];
+            return id;
+          };
+          const touching = (target) => {
+            const id = add("sensing_touchingobject", {});
+            blocksMap[id].inputs.TOUCHINGOBJECTMENU = [1, menu("sensing_touchingobjectmenu", "TOUCHINGOBJECTMENU", target, id)];
+            return id;
+          };
+          const switchCostume = (name) => {
+            const id = add("looks_switchcostumeto", {});
+            blocksMap[id].inputs.COSTUME = [1, menu("looks_costume", "COSTUME", name, id)];
+            return id;
+          };
+          const switchBackdrop = (name) => {
+            const id = add("looks_switchbackdropto", {});
+            blocksMap[id].inputs.BACKDROP = [1, menu("looks_backdrops", "BACKDROP", name, id)];
+            return id;
+          };
+          const startSound = (name) => {
+            const id = add("sound_play", {});
+            blocksMap[id].inputs.SOUND_MENU = [1, menu("sound_sounds_menu", "SOUND_MENU", name, id)];
+            return id;
+          };
+          const createClone = (target = "_myself_") => {
+            const id = add("control_create_clone_of", {});
+            blocksMap[id].inputs.CLONE_OPTION = [1, menu("control_create_clone_of_menu", "CLONE_OPTION", target, id)];
+            return id;
+          };
+          const gotoXY = (xVal, yVal) => {
+            const id = add("motion_gotoxy", { X: asVal(xVal), Y: asVal(yVal) });
+            if (typeof xVal === "string") bindVal(xVal, id);
+            if (typeof yVal === "string") bindVal(yVal, id);
+            return id;
+          };
+
+          return {
+            num, str, vRef, add, topStack, rep, eq, gt, lt, and, or, not, randOp,
+            setVar, chgVar, broadcast, ifBlock, ifElseBlock, forever, repeat,
+            repeatUntil, wait, keyPressed, touching, switchCostume, switchBackdrop,
+            startSound, createClone, gotoXY
+          };
+        }
+
+        // ==================== 1. المنصة ====================
+        const stageBlocks = {};
+        const sb = createHelper(stageBlocks);
+        sb.topStack(40, 40, sb.add("event_whenflagclicked"), [
+          sb.setVar(VAR_SCORE, sb.num(0)),
+          sb.setVar(VAR_HEARTS, sb.num(3)),
+          sb.setVar(VAR_STAGE, sb.num(1)),
+          sb.setVar(VAR_STEER, sb.num(0)),
+          sb.setVar(VAR_STATE, sb.str("بداية")),
+          sb.switchBackdrop("الطريق_صباحا")
+        ]);
+        sb.topStack(40, 260, sb.add("event_whenstageclicked"), [
+          sb.ifBlock(sb.not(sb.eq(sb.vRef(VAR_STATE), sb.str("لعب"))), [
+            sb.broadcast(BC_ACTION)
+          ])
+        ]);
+
+        const stageTarget = {
+          isStage: true,
+          name: "Stage",
+          variables: {
+            [VAR_SCORE[1]]: [VAR_SCORE[0], 0],
+            [VAR_HEARTS[1]]: [VAR_HEARTS[0], 3],
+            [VAR_STAGE[1]]: [VAR_STAGE[0], 1],
+            [VAR_HIGH[1]]: [VAR_HIGH[0], 0],
+            [VAR_STATE[1]]: [VAR_STATE[0], "بداية"],
+            [VAR_STEER[1]]: [VAR_STEER[0], 0]
+          },
+          lists: {},
+          broadcasts: {
+            [BC_HIT[1]]: BC_HIT[0],
+            [BC_STAGE_START[1]]: BC_STAGE_START[0],
+            [BC_CHECK[1]]: BC_CHECK[0],
+            [BC_SCREEN[1]]: BC_SCREEN[0],
+            [BC_ACTION[1]]: BC_ACTION[0]
+          },
+          blocks: stageBlocks,
+          comments: {},
+          currentCostume: 0,
+          costumes: [
+            makeCostume("الطريق_صباحا", bgStage1, 240, 180),
+            makeCostume("طريق_الغروب", bgStage2, 240, 180),
+            makeCostume("سباق_الليل", bgStage3, 240, 180)
+          ],
+          sounds: [],
+          volume: 100,
+          layerOrder: 0,
+          tempo: 60,
+          videoTransparency: 50,
+          videoState: "on",
+          textToSpeechLanguage: null
+        };
+
+        // ==================== 2. سيارة اللاعب ====================
+        const playerBlocks = {};
+        const pb = createHelper(playerBlocks);
+        const V_INV = ["حماية", "v_p_inv"];
+
+        pb.topStack(40, 40, pb.add("event_whenflagclicked"), [
+          pb.gotoXY(pb.num(0), pb.num(-115)),
+          pb.add("looks_show"),
+          pb.add("looks_seteffectto", { VALUE: pb.num(0) }, { EFFECT: ["GHOST", null] }),
+          pb.setVar(V_INV, pb.num(0)),
+          pb.forever([
+            pb.ifBlock(pb.eq(pb.vRef(VAR_STATE), pb.str("لعب")), [
+              pb.ifBlock(pb.or(pb.keyPressed("right arrow"), pb.or(pb.keyPressed("d"), pb.eq(pb.vRef(VAR_STEER), pb.num(1)))), [
+                pb.add("motion_changexby", { DX: pb.num(8) }),
+                pb.ifBlock(pb.gt(pb.rep("motion_xposition"), pb.num(96)), [
+                  pb.add("motion_setx", { X: pb.num(96) })
+                ])
+              ]),
+              pb.ifBlock(pb.or(pb.keyPressed("left arrow"), pb.or(pb.keyPressed("a"), pb.eq(pb.vRef(VAR_STEER), pb.num(-1)))), [
+                pb.add("motion_changexby", { DX: pb.num(-8) }),
+                pb.ifBlock(pb.lt(pb.rep("motion_xposition"), pb.num(-96)), [
+                  pb.add("motion_setx", { X: pb.num(-96) })
+                ])
+              ])
+            ])
+          ])
+        ]);
+
+        pb.topStack(460, 40, pb.add("event_whenbroadcastreceived", {}, { BROADCAST_OPTION: BC_STAGE_START }), [
+          pb.gotoXY(pb.num(0), pb.num(-115)),
+          pb.setVar(V_INV, pb.num(0)),
+          pb.add("looks_seteffectto", { VALUE: pb.num(0) }, { EFFECT: ["GHOST", null] }),
+          pb.startSound("انطلاق")
+        ]);
+
+        pb.topStack(460, 240, pb.add("event_whenbroadcastreceived", {}, { BROADCAST_OPTION: BC_HIT }), [
+          pb.ifBlock(pb.and(pb.eq(pb.vRef(VAR_STATE), pb.str("لعب")), pb.eq(pb.vRef(V_INV), pb.num(0))), [
+            pb.setVar(V_INV, pb.num(1)),
+            pb.chgVar(VAR_HEARTS, pb.num(-1)),
+            pb.startSound("تصادم"),
+            pb.ifElseBlock(
+              pb.lt(pb.vRef(VAR_HEARTS), pb.num(1)),
+              [
+                pb.setVar(VAR_STATE, pb.str("خسارة")),
+                pb.broadcast(BC_SCREEN),
+                pb.setVar(V_INV, pb.num(0))
+              ],
+              [
+                pb.repeat(10, [
+                  pb.add("looks_seteffectto", { VALUE: pb.num(65) }, { EFFECT: ["GHOST", null] }),
+                  pb.wait(0.075),
+                  pb.add("looks_seteffectto", { VALUE: pb.num(0) }, { EFFECT: ["GHOST", null] }),
+                  pb.wait(0.075)
+                ]),
+                pb.setVar(V_INV, pb.num(0))
+              ]
+            )
+          ])
+        ]);
+
+        const playerTarget = {
+          isStage: false,
+          name: "سيارتي",
+          variables: { [V_INV[1]]: [V_INV[0], 0] },
+          lists: {},
+          broadcasts: {},
+          blocks: playerBlocks,
+          comments: {},
+          currentCostume: 0,
+          costumes: [makeCostume("سيارة_حمراء", makeCarSvg("#ef4444", "#e0f2fe", "#ffffff", true, false), 22, 37)],
+          sounds: [makeSound("انطلاق", wavStart), makeSound("تصادم", wavCrash)],
+          volume: 100,
+          layerOrder: 4,
+          visible: true,
+          x: 0,
+          y: -115,
+          size: 95,
+          direction: 90,
+          draggable: false,
+          rotationStyle: "don't rotate"
+        };
+
+        // ==================== 3. السيارات المنافسة ====================
+        const enemyBlocks = {};
+        const eb = createHelper(enemyBlocks);
+        const V_ESPD = ["سرعة_المنافس", "v_e_spd"];
+        const V_EGIVEN = ["منحت_نقاط", "v_e_given"];
+        const V_ELANE = ["مسار", "v_e_lane"];
+        const V_EWEAVE = ["مناورة", "v_e_weave"];
+        const V_EWDIR = ["اتجاه_المناورة", "v_e_wdir"];
+
+        eb.topStack(40, 40, eb.add("event_whenflagclicked"), [
+          eb.add("looks_hide"),
+          eb.forever([
+            eb.ifBlock(eb.eq(eb.vRef(VAR_STATE), eb.str("لعب")), [
+              eb.createClone("_myself_"),
+              eb.ifBlock(eb.eq(eb.vRef(VAR_STAGE), eb.num(1)), [eb.wait(eb.randOp(1.05, 1.55))]),
+              eb.ifBlock(eb.eq(eb.vRef(VAR_STAGE), eb.num(2)), [eb.wait(eb.randOp(0.75, 1.2))]),
+              eb.ifBlock(eb.eq(eb.vRef(VAR_STAGE), eb.num(3)), [eb.wait(eb.randOp(0.6, 0.98))])
+            ])
+          ])
+        ]);
+
+        eb.topStack(420, 40, eb.add("control_start_as_clone"), [
+          eb.setVar(V_EGIVEN, eb.num(0)),
+          eb.setVar(V_EWEAVE, eb.num(0)),
+          eb.setVar(V_ELANE, eb.randOp(1, 3)),
+          eb.ifBlock(eb.eq(eb.vRef(V_ELANE), eb.num(1)), [eb.gotoXY(eb.num(-80), eb.num(205))]),
+          eb.ifBlock(eb.eq(eb.vRef(V_ELANE), eb.num(2)), [eb.gotoXY(eb.num(0), eb.num(205))]),
+          eb.ifBlock(eb.eq(eb.vRef(V_ELANE), eb.num(3)), [eb.gotoXY(eb.num(80), eb.num(205))]),
+          eb.switchCostume("سيارة_زرقاء"),
+          eb.setVar(V_ESPD, eb.num(-6)),
+          eb.ifBlock(eb.eq(eb.vRef(VAR_STAGE), eb.num(2)), [
+            eb.setVar(V_ESPD, eb.num(-8.5)),
+            eb.ifBlock(eb.eq(eb.randOp(1, 3), eb.num(1)), [
+              eb.switchCostume("شاحنة_صفراء"),
+              eb.setVar(V_ESPD, eb.num(-7.2))
+            ])
+          ]),
+          eb.ifBlock(eb.eq(eb.vRef(VAR_STAGE), eb.num(3)), [
+            eb.setVar(V_ESPD, eb.num(-10.5)),
+            eb.ifBlock(eb.eq(eb.randOp(1, 2), eb.num(1)), [
+              eb.switchCostume("سيارة_مناورة"),
+              eb.setVar(V_EWEAVE, eb.num(1)),
+              eb.ifElseBlock(
+                eb.eq(eb.randOp(1, 2), eb.num(1)),
+                [eb.setVar(V_EWDIR, eb.num(2.2))],
+                [eb.setVar(V_EWDIR, eb.num(-2.2))]
+              )
+            ])
+          ]),
+          eb.add("looks_show"),
+          eb.repeatUntil(
+            eb.or(eb.lt(eb.rep("motion_yposition"), eb.num(-205)), eb.not(eb.eq(eb.vRef(VAR_STATE), eb.str("لعب")))),
+            [
+              eb.add("motion_changeyby", { DY: eb.vRef(V_ESPD) }),
+              eb.ifBlock(eb.and(eb.eq(eb.vRef(V_EWEAVE), eb.num(1)), eb.lt(eb.rep("motion_yposition"), eb.num(90))), [
+                eb.add("motion_changexby", { DX: eb.vRef(V_EWDIR) }),
+                eb.ifBlock(eb.gt(eb.rep("motion_xposition"), eb.num(90)), [eb.setVar(V_EWDIR, eb.num(-2.2))]),
+                eb.ifBlock(eb.lt(eb.rep("motion_xposition"), eb.num(-90)), [eb.setVar(V_EWDIR, eb.num(2.2))])
+              ]),
+              eb.ifBlock(eb.touching("سيارتي"), [
+                eb.broadcast(BC_HIT),
+                eb.add("control_delete_this_clone")
+              ]),
+              eb.ifBlock(eb.and(eb.eq(eb.vRef(V_EGIVEN), eb.num(0)), eb.lt(eb.rep("motion_yposition"), eb.num(-148))), [
+                eb.setVar(V_EGIVEN, eb.num(1)),
+                eb.chgVar(VAR_SCORE, eb.num(10)),
+                eb.ifBlock(eb.gt(eb.vRef(VAR_SCORE), eb.vRef(VAR_HIGH)), [eb.setVar(VAR_HIGH, eb.vRef(VAR_SCORE))]),
+                eb.broadcast(BC_CHECK)
+              ])
+            ]
+          ),
+          eb.add("control_delete_this_clone")
+        ]);
+
+        const enemyTarget = {
+          isStage: false,
+          name: "سيارة_منافسة",
+          variables: {
+            [V_ESPD[1]]: [V_ESPD[0], -6],
+            [V_EGIVEN[1]]: [V_EGIVEN[0], 0],
+            [V_ELANE[1]]: [V_ELANE[0], 2],
+            [V_EWEAVE[1]]: [V_EWEAVE[0], 0],
+            [V_EWDIR[1]]: [V_EWDIR[0], 2]
+          },
+          lists: {},
+          broadcasts: {},
+          blocks: enemyBlocks,
+          comments: {},
+          currentCostume: 0,
+          costumes: [
+            makeCostume("سيارة_زرقاء", makeCarSvg("#3b82f6", "#bfdbfe", "#fef08a", false, false), 22, 37),
+            makeCostume("شاحنة_صفراء", makeCarSvg("#f59e0b", "#fef3c7", "#78350f", false, true), 25, 44),
+            makeCostume("سيارة_مناورة", makeCarSvg("#ec4899", "#fbcfe8", "#22d3ee", false, false), 22, 37)
+          ],
+          sounds: [],
+          volume: 100,
+          layerOrder: 3,
+          visible: false,
+          x: 0,
+          y: 205,
+          size: 95,
+          direction: 90,
+          draggable: false,
+          rotationStyle: "don't rotate"
+        };
+
+        // ==================== 4. العملة الذهبية ====================
+        const coinBlocks = {};
+        const cb = createHelper(coinBlocks);
+        const V_CLANE = ["مسار_العملة", "v_c_lane"];
+
+        cb.topStack(40, 40, cb.add("event_whenflagclicked"), [
+          cb.add("looks_hide"),
+          cb.forever([
+            cb.ifBlock(cb.eq(cb.vRef(VAR_STATE), cb.str("لعب")), [
+              cb.wait(cb.randOp(2.5, 4.2)),
+              cb.ifBlock(cb.eq(cb.vRef(VAR_STATE), cb.str("لعب")), [cb.createClone("_myself_")])
+            ])
+          ])
+        ]);
+
+        cb.topStack(420, 40, cb.add("control_start_as_clone"), [
+          cb.setVar(V_CLANE, cb.randOp(1, 3)),
+          cb.ifBlock(cb.eq(cb.vRef(V_CLANE), cb.num(1)), [cb.gotoXY(cb.num(-80), cb.num(200))]),
+          cb.ifBlock(cb.eq(cb.vRef(V_CLANE), cb.num(2)), [cb.gotoXY(cb.num(0), cb.num(200))]),
+          cb.ifBlock(cb.eq(cb.vRef(V_CLANE), cb.num(3)), [cb.gotoXY(cb.num(80), cb.num(200))]),
+          cb.add("looks_show"),
+          cb.repeatUntil(
+            cb.or(cb.lt(cb.rep("motion_yposition"), cb.num(-200)), cb.not(cb.eq(cb.vRef(VAR_STATE), cb.str("لعب")))),
+            [
+              cb.add("motion_changeyby", { DY: cb.num(-6.5) }),
+              cb.add("motion_turnright", { DEGREES: cb.num(8) }),
+              cb.ifBlock(cb.touching("سيارتي"), [
+                cb.chgVar(VAR_SCORE, cb.num(25)),
+                cb.ifBlock(cb.gt(cb.vRef(VAR_SCORE), cb.vRef(VAR_HIGH)), [cb.setVar(VAR_HIGH, cb.vRef(VAR_SCORE))]),
+                cb.startSound("عملة"),
+                cb.broadcast(BC_CHECK),
+                cb.add("control_delete_this_clone")
+              ])
+            ]
+          ),
+          cb.add("control_delete_this_clone")
+        ]);
+
+        const coinTarget = {
+          isStage: false,
+          name: "عملة",
+          variables: { [V_CLANE[1]]: [V_CLANE[0], 2] },
+          lists: {},
+          broadcasts: {},
+          blocks: coinBlocks,
+          comments: {},
+          currentCostume: 0,
+          costumes: [makeCostume("عملة_ذهبية", coinSvg, 18, 18)],
+          sounds: [makeSound("عملة", wavCoin)],
+          volume: 100,
+          layerOrder: 2,
+          visible: false,
+          x: 0,
+          y: 200,
+          size: 100,
+          direction: 90,
+          draggable: false,
+          rotationStyle: "all around"
+        };
+
+        // ==================== 5. أزرار اللمس للتابلت والهاتف ====================
+        function makeArrowTarget(name, dir, xPos, steerVal) {
+          const blocks = {};
+          const ab = createHelper(blocks);
+          ab.topStack(40, 40, ab.add("event_whenflagclicked"), [
+            ab.gotoXY(ab.num(xPos), ab.num(-135)),
+            ab.add("looks_show"),
+            ab.forever([
+              ab.ifElseBlock(
+                ab.eq(ab.vRef(VAR_STATE), ab.str("لعب")),
+                [
+                  ab.add("looks_show"),
+                  ab.ifBlock(ab.and(ab.rep("sensing_mousedown"), ab.touching("_mouse_")), [
+                    ab.setVar(VAR_STEER, ab.num(steerVal))
+                  ]),
+                  ab.ifBlock(ab.and(ab.not(ab.rep("sensing_mousedown")), ab.eq(ab.vRef(VAR_STEER), ab.num(steerVal))), [
+                    ab.setVar(VAR_STEER, ab.num(0))
+                  ])
+                ],
+                [ab.add("looks_hide")]
+              )
+            ])
+          ]);
+          return {
+            isStage: false,
+            name,
+            variables: {},
+            lists: {},
+            broadcasts: {},
+            blocks,
+            comments: {},
+            currentCostume: 0,
+            costumes: [makeCostume(name, makeArrowBtnSvg(dir), 28, 24)],
+            sounds: [],
+            volume: 100,
+            layerOrder: dir === "left" ? 5 : 6,
+            visible: false,
+            x: xPos,
+            y: -135,
+            size: 100,
+            direction: 90,
+            draggable: false,
+            rotationStyle: "don't rotate"
+          };
+        }
+
+        const leftBtnTarget = makeArrowTarget("زر_يسار", "left", -185, -1);
+        const rightBtnTarget = makeArrowTarget("زر_يمين", "right", 185, 1);
+
+        // ==================== 6. لافتات الشاشة والانتقال ====================
+        const screenBlocks = {};
+        const scb = createHelper(screenBlocks);
+
+        scb.topStack(40, 40, scb.add("event_whenflagclicked"), [
+          scb.gotoXY(scb.num(0), scb.num(10)),
+          scb.switchCostume("بداية"),
+          scb.add("looks_show")
+        ]);
+        scb.topStack(40, 220, scb.add("event_whenthisspriteclicked"), [scb.broadcast(BC_ACTION)]);
+        scb.topStack(40, 360, scb.add("event_whenkeypressed", {}, { KEY_OPTION: ["space", null] }), [
+          scb.ifBlock(scb.not(scb.eq(scb.vRef(VAR_STATE), scb.str("لعب"))), [scb.broadcast(BC_ACTION)])
+        ]);
+
+        scb.topStack(420, 40, scb.add("event_whenbroadcastreceived", {}, { BROADCAST_OPTION: BC_SCREEN }), [
+          scb.ifBlock(scb.eq(scb.vRef(VAR_STATE), scb.str("خسارة")), [
+            scb.switchCostume("خسارة"),
+            scb.add("looks_show")
+          ])
+        ]);
+
+        scb.topStack(420, 220, scb.add("event_whenbroadcastreceived", {}, { BROADCAST_OPTION: BC_CHECK }), [
+          scb.ifBlock(scb.and(scb.eq(scb.vRef(VAR_STAGE), scb.num(1)), scb.gt(scb.vRef(VAR_SCORE), scb.num(149))), [
+            scb.setVar(VAR_SCORE, scb.num(150)),
+            scb.setVar(VAR_STATE, scb.str("انتقال")),
+            scb.startSound("فوز"),
+            scb.switchCostume("مرحلة_2"),
+            scb.add("looks_show")
+          ]),
+          scb.ifBlock(scb.and(scb.eq(scb.vRef(VAR_STAGE), scb.num(2)), scb.gt(scb.vRef(VAR_SCORE), scb.num(349))), [
+            scb.setVar(VAR_SCORE, scb.num(350)),
+            scb.setVar(VAR_STATE, scb.str("انتقال")),
+            scb.startSound("فوز"),
+            scb.switchCostume("مرحلة_3"),
+            scb.add("looks_show")
+          ]),
+          scb.ifBlock(scb.and(scb.eq(scb.vRef(VAR_STAGE), scb.num(3)), scb.gt(scb.vRef(VAR_SCORE), scb.num(599))), [
+            scb.setVar(VAR_STATE, scb.str("فوز")),
+            scb.startSound("فوز"),
+            scb.switchCostume("فوز"),
+            scb.add("looks_show")
+          ])
+        ]);
+
+        scb.topStack(420, 620, scb.add("event_whenbroadcastreceived", {}, { BROADCAST_OPTION: BC_ACTION }), [
+          scb.ifElseBlock(
+            scb.or(scb.eq(scb.vRef(VAR_STATE), scb.str("بداية")), scb.eq(scb.vRef(VAR_STATE), scb.str("فوز"))),
+            [
+              scb.setVar(VAR_SCORE, scb.num(0)),
+              scb.setVar(VAR_HEARTS, scb.num(3)),
+              scb.setVar(VAR_STAGE, scb.num(1)),
+              scb.setVar(VAR_STEER, scb.num(0)),
+              scb.switchBackdrop("الطريق_صباحا"),
+              scb.setVar(VAR_STATE, scb.str("لعب")),
+              scb.add("looks_hide"),
+              scb.broadcast(BC_STAGE_START)
+            ],
+            [
+              scb.ifElseBlock(
+                scb.eq(scb.vRef(VAR_STATE), scb.str("انتقال")),
+                [
+                  scb.chgVar(VAR_STAGE, scb.num(1)),
+                  scb.setVar(VAR_HEARTS, scb.num(3)),
+                  scb.setVar(VAR_STEER, scb.num(0)),
+                  scb.add("looks_nextbackdrop"),
+                  scb.setVar(VAR_STATE, scb.str("لعب")),
+                  scb.add("looks_hide"),
+                  scb.broadcast(BC_STAGE_START)
+                ],
+                [
+                  scb.ifBlock(scb.eq(scb.vRef(VAR_STATE), scb.str("خسارة")), [
+                    scb.setVar(VAR_HEARTS, scb.num(3)),
+                    scb.setVar(VAR_STEER, scb.num(0)),
+                    scb.ifBlock(scb.eq(scb.vRef(VAR_STAGE), scb.num(1)), [scb.setVar(VAR_SCORE, scb.num(0))]),
+                    scb.ifBlock(scb.eq(scb.vRef(VAR_STAGE), scb.num(2)), [scb.setVar(VAR_SCORE, scb.num(150))]),
+                    scb.ifBlock(scb.eq(scb.vRef(VAR_STAGE), scb.num(3)), [scb.setVar(VAR_SCORE, scb.num(350))]),
+                    scb.setVar(VAR_STATE, scb.str("لعب")),
+                    scb.add("looks_hide"),
+                    scb.broadcast(BC_STAGE_START)
+                  ])
+                ]
+              )
+            ]
+          )
+        ]);
+
+        const screenTarget = {
+          isStage: false,
+          name: "الشاشة",
+          variables: {},
+          lists: {},
+          broadcasts: {},
+          blocks: screenBlocks,
+          comments: {},
+          currentCostume: 0,
+          costumes: [
+            makeCostume("بداية", makeBannerSvg("تحدي السيارات السريعة", "تحرك بالأسهم أو أزرار اللمس على الشاشة", "ابدأ السباق", "#ef4444"), 190, 110),
+            makeCostume("مرحلة_2", makeBannerSvg("أحسنت! المرحلة ٢", "طريق الغروب الصحراوي · سرعة أعلى", "المتابعة", "#d97706"), 190, 110),
+            makeCostume("مرحلة_3", makeBannerSvg("رائع! المرحلة ٣", "سباق الليل السريع · سيارات مناورة", "المتابعة", "#4f46e5"), 190, 110),
+            makeCostume("خسارة", makeBannerSvg("انتهت القلوب!", "اضغط لإعادة المرحلة الحالية", "إعادة المرحلة", "#dc2626"), 190, 110),
+            makeCostume("فوز", makeBannerSvg("مبارك الفوز بالبطولة!", "أنهيت جميع مراحل السباق بنجاح", "العب من جديد", "#10b981"), 190, 110)
+          ],
+          sounds: [makeSound("فوز", wavWin)],
+          volume: 100,
+          layerOrder: 7,
+          visible: true,
+          x: 0,
+          y: 10,
+          size: 100,
+          direction: 90,
+          draggable: false,
+          rotationStyle: "don't rotate"
+        };
+
+        const projectJson = {
+          targets: [stageTarget, coinTarget, enemyTarget, playerTarget, leftBtnTarget, rightBtnTarget, screenTarget],
+          monitors: [
+            { id: VAR_SCORE[1], mode: "default", opcode: "data_variable", params: { VARIABLE: VAR_SCORE[0] }, spriteName: null, value: 0, width: 0, height: 0, x: 5, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true },
+            { id: VAR_HEARTS[1], mode: "default", opcode: "data_variable", params: { VARIABLE: VAR_HEARTS[0] }, spriteName: null, value: 3, width: 0, height: 0, x: 115, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true },
+            { id: VAR_STAGE[1], mode: "default", opcode: "data_variable", params: { VARIABLE: VAR_STAGE[0] }, spriteName: null, value: 1, width: 0, height: 0, x: 225, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true },
+            { id: VAR_HIGH[1], mode: "default", opcode: "data_variable", params: { VARIABLE: VAR_HIGH[0] }, spriteName: null, value: 0, width: 0, height: 0, x: 335, y: 5, visible: true, sliderMin: 0, sliderMax: 100, isDiscrete: true }
+          ],
+          extensions: [],
+          meta: { semver: "3.0.0", vm: "0.2.0", agent: "Scratch 3.0" }
+        };
+
+        const zipEntries = [{ name: "project.json", data: utf8ToBytes(JSON.stringify(projectJson)) }];
+        for (const [filename, bytes] of filesMap.entries()) {
+          zipEntries.push({ name: filename, data: bytes });
+        }
+        return buildZipBlob(zipEntries);
+      }
+
+      function downloadScratchFile(e) {
+        if (e) e.stopPropagation();
+        sound.playClick();
+        const blob = buildScratchCarRaceSb3();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "speed-cars-scratch.sb3";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      exportScratchBtn.addEventListener("click", downloadScratchFile);
+      modalExportBtn.addEventListener("click", downloadScratchFile);
+
+      function resizeCanvasForHiDPI() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(LOGICAL_WIDTH * dpr);
+        canvas.height = Math.round(LOGICAL_HEIGHT * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvasForHiDPI);
+      resizeCanvasForHiDPI();
+      updateSoundButtonUI();
+      showStartScreen();
+      requestAnimationFrame((t) => {
+        lastTime = t;
+        gameLoop(t);
+      });
+    })();
+  </script>
+</body>
+</html>

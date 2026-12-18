@@ -1,0 +1,6 @@
+{
+  "name": "مغامرة حليمة بالريان",
+  "description": "لعبة منصات وجري ثنائية الأبعاد ممتعة بالعربية مع البطلة حليمة بالريان عبر ثلاث مراحل متدرجة.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
